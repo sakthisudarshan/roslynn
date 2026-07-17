@@ -142,7 +142,9 @@ public class TelemetryE2ETests
             var rootRecord = logRecords.FirstOrDefault(s => s.DisplayName == "dotnetup");
             if (rootRecord != null)
             {
-                rootRecord.Attributes.Should().NotContainKey("error.type", "--help should not produce error attributes");
+                rootRecord.Attributes.TryGetValue("error.type", out string? helpErrorType)
+                    .Should().BeTrue("error.type is always stamped, even on success");
+                helpErrorType.Should().BeEmpty("--help succeeds, so error.type must be present-but-empty");
                 rootRecord.Attributes.Should().NotContainKey("error.category", "--help should not produce error attributes");
             }
         }
