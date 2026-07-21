@@ -17,7 +17,9 @@ namespace Microsoft.AspNetCore.Razor.Tasks;
 public class ConcatenateCssFilesMultiThreadingTest
 {
     [TestMethod]
-    public void ReadsInputsAndWritesBundleRelativeToTaskEnvironmentProjectDirectory_NotProcessCurrentDirectory()
+    [DataRow("obj/scoped.styles.css")]
+    [DataRow(" ")]
+    public void ReadsInputsAndWritesBundleRelativeToTaskEnvironmentProjectDirectory_NotProcessCurrentDirectory(string relativeOutputFile)
     {
         var testRoot = Path.Combine(AppContext.BaseDirectory, nameof(ConcatenateCssFilesMultiThreadingTest), Guid.NewGuid().ToString("N"));
         var projectDir = Path.Combine(testRoot, "project");
@@ -29,8 +31,6 @@ public class ConcatenateCssFilesMultiThreadingTest
         // ItemSpec. It must be resolved against TaskEnvironment.ProjectDirectory, not the process CWD.
         const string inputContents = ".counter { color: red; }";
         File.WriteAllText(Path.Combine(projectDir, "Counter.razor.rz.scp.css"), inputContents);
-
-        var relativeOutputFile = Path.Combine("obj", "scoped.styles.css");
 
         var originalCurrentDirectory = Directory.GetCurrentDirectory();
         try
@@ -49,6 +49,13 @@ public class ConcatenateCssFilesMultiThreadingTest
                 ScopedCssBundleBasePath = "/",
                 OutputFile = relativeOutputFile
             };
+
+            if (string.IsNullOrWhiteSpace(relativeOutputFile))
+            {
+                Action execute = () => task.Execute();
+                execute.Should().Throw<ArgumentException>();
+                return;
+            }
 
             task.Execute().Should().BeTrue("the task must run to completion when TaskEnvironment.ProjectDirectory differs from the process CWD");
 
